@@ -1,0 +1,51 @@
+Function RunVersionCheck {
+
+#############################################
+## Get the current Hub version for the app ##
+#############################################
+
+$HubVersion = GetCurrentHubVersion $HubOrg
+
+#############################################
+## Get latest version from the vendor site ##
+#############################################
+
+# Use the headless-extractor to get the download link
+$url = "https://filezilla-project.org/download.php?show_all=1"
+$outputdir = "$DownloadPath\links"
+turbo config --domain=turbo.net
+turbo pull --format=json turbo/headless-extractor
+turbo run turbo/headless-extractor --isolate=merge-user --startup-file=powershell -- C:\extractor\Extract.ps1 -OutputDir $outputdir -Url $url -DOM -ExtractLinks
+
+$links = Get-Content -Path "$outputdir\links.txt"
+
+# Define a regular expression pattern
+$pattern = 'win64-setup.exe'
+
+# Filter and output lines containing matching links
+foreach ($line in $links) {
+    if ($line -match $pattern) {
+        $DownloadLink = $line  # Directly use the matching URL
+        $DownloadLink = $DownloadLink -replace "amp;", ""
+        break
+    }
+}
+
+$DownloadLink
+
+# Get the latest version tag.
+$LatestWebVersion = $DownloadLink.split("_")[1]
+
+# Remove trailing zeroes because Hub trims them, so need to match for Compare-Versions.
+$LatestWebVersion = RemoveTrailingZeros "$LatestWebVersion"
+
+WriteLog "WebVersion=$LatestWebVersion"
+
+
+###########################################
+## Compare latest version to hub version ##
+###########################################
+
+Compare-Versions $HubVersion $LatestWebVersion #Script will exit if Hub version is the same or newer.
+
+}

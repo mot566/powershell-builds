@@ -88,9 +88,6 @@ CheckForError "Checking process exit code:" 0 $ProcessExitCode $True # Fail on i
 ################################
 WriteLog "Performing post-install customizations."
 
-
-
-
 $InstalledVersion = GetVersionFromRegistry "Microsoft 365 Apps for enterprise - de-de"
 
 #########################
